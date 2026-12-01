@@ -1,5 +1,5 @@
 // Archivo generado por `npm run catalog:sync`. No editar manualmente.
-export const OFFICIAL_FORMAT_RULES_LAST_UPDATED = "2026-10-06T22:37:23.786Z";
+export const OFFICIAL_FORMAT_RULES_LAST_UPDATED = "2026-11-18T20:33:46.569Z";
 export const OFFICIAL_CORE_SET_SEQUENCE = [
   "SOR",
   "SHD",
@@ -27,9 +27,29 @@ export const OFFICIAL_UNREVIEWED_SPECIAL_SET_CODES = [] as const;
 export const OFFICIAL_SUSPENDED_CARDS = {
   premier: [
     {
+      cardId: "SEC_179",
+      cardKey: "5876721507",
+      name: "Aggressive Negotiations",
+    },
+    {
       cardId: "ASH_011",
       cardKey: "5648009238",
       name: "Cad Bane, Still Faster than You",
+    },
+    {
+      cardId: "ASH_052",
+      cardKey: "6078486694",
+      name: "Chimaera, A Frightening Reality",
+    },
+    {
+      cardId: "ASH_079",
+      cardKey: "6057506500",
+      name: "Koska Reeves, Warrior of Mandalore",
+    },
+    {
+      cardId: "ASH_248",
+      cardKey: "8371755043",
+      name: "Neel, The Cutest Boy",
     },
   ],
   twinSuns: [],
