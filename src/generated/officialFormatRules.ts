@@ -1,5 +1,5 @@
 // Archivo generado por `npm run catalog:sync`. No editar manualmente.
-export const OFFICIAL_FORMAT_RULES_LAST_UPDATED = "2026-11-18T20:33:46.569Z";
+export const OFFICIAL_FORMAT_RULES_LAST_UPDATED = "2026-12-01T18:32:56.541Z";
 export const OFFICIAL_CORE_SET_SEQUENCE = [
   "SOR",
   "SHD",
@@ -53,7 +53,13 @@ export const OFFICIAL_SUSPENDED_CARDS = {
     },
   ],
   twinSuns: [],
-  eternal: [],
+  eternal: [
+    {
+      cardId: "JTL_024",
+      cardKey: "4028826022",
+      name: "Data Vault",
+    },
+  ],
 } as const;
 export const OFFICIAL_CARD_COPY_LIMITS = {
   "2177194044": 15,
