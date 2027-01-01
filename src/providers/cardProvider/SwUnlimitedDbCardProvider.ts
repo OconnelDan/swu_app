@@ -169,13 +169,11 @@ function resolveCatalogCard(
 
 /**
  * Catálogo de cartas generado a partir de la API oficial de Star Wars:
- * Unlimited. `variantOf` y `validationId` relacionan cada impresión con su
- * carta base sin depender de coincidencias por nombre.
+ * Unlimited. La relación oficial entre impresión y carta permite conservar
+ * las variantes y reimpresiones sin depender de coincidencias por nombre.
  *
- * El JSON se distribuye junto a la aplicación porque la respuesta GET de la
- * API solo autoriza el origen de la web oficial y los navegadores bloquean su
- * lectura desde GitHub Pages. Mantener el nombre de esta clase evita cambiar
- * todos sus consumidores.
+ * El JSON se distribuye junto a la aplicación para funcionar sin conexión
+ * y no depender de llamadas en directo desde GitHub Pages.
  */
 export class SwUnlimitedDbCardProvider implements CardProvider {
   readonly id = "bundled-official-swu-catalog";

@@ -5,9 +5,8 @@ export interface PremierSetRelease {
 
 /**
  * Fechas oficiales de colecciones que ya aparecen en el catálogo, pero que
- * todavía no pueden utilizarse en Premier. La API de cartas no publica esta
- * fecha, por lo que cada colección futura debe registrar aquí su propio día
- * oficial de lanzamiento. Una fecha nunca se reutiliza entre colecciones.
+ * todavía no pueden utilizarse en Premier. La fecha es la publicada en la
+ * ficha oficial del producto (los adelantos no siempre la traen en la API).
  */
 export const PREMIER_SET_RELEASES: Readonly<Record<string, PremierSetRelease>> = {
   HMW: {
@@ -17,8 +16,19 @@ export const PREMIER_SET_RELEASES: Readonly<Record<string, PremierSetRelease>> =
   IC27: {
     name: "Icons 2027 Edition",
     releaseDate: "2026-11-20"
+  },
+  SKY: {
+    name: "El legado de Skywalker",
+    releaseDate: "2027-02-12"
   }
 };
+
+// https://www.starwarsunlimited.com/news/legacy-of-skywalker
+// El cambio de ciclo ocurre en el lanzamiento, no cuando se anuncian cartas.
+// La sincronización también leerá el nuevo conjunto oficial cuando se publique.
+export const PREMIER_ROTATIONS = [
+  { incomingSet: "SKY", outgoingSets: ["JTL", "LOF", "SEC"] }
+] as const;
 
 function localDateKey(date: Date): string {
   const year = String(date.getFullYear()).padStart(4, "0");

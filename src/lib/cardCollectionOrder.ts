@@ -16,7 +16,10 @@ export const CARD_COLLECTION_ORDER = [
   "LAW",
   "TS26",
   "C26",
-  "ASH"
+  "ASH",
+  "HMW",
+  "IC27",
+  "SKY"
 ] as const;
 
 const collectionIndex = new Map<string, number>(

@@ -9,6 +9,7 @@ import {
   OFFICIAL_UNREVIEWED_SPECIAL_SET_CODES
 } from "@/generated/officialFormatRules";
 import {
+  PREMIER_ROTATIONS,
   getPremierPrereleaseNotice,
   getUpcomingPremierSetRelease,
   isPremierSetReleased
@@ -42,6 +43,18 @@ export interface CardLegalityIndex {
     twinSuns: ReadonlySet<string>;
   };
   suspendedNames: ReadonlyMap<string, string>;
+}
+
+const PREMIER_ROTATION_SCHEDULE = PREMIER_ROTATIONS.map(({ incomingSet, outgoingSets }) => ({
+  incomingSet,
+  outgoingSets: new Set<string>(outgoingSets)
+}));
+
+function isRotatedByRelease(setCode: string, now: Date): boolean {
+  return PREMIER_ROTATION_SCHEDULE.some(
+    ({ incomingSet, outgoingSets }) =>
+      outgoingSets.has(setCode) && isPremierSetReleased(incomingSet, now)
+  );
 }
 
 export interface CardLegality {
@@ -141,7 +154,10 @@ export function getEffectiveCardPool(
 }
 
 export function buildCardLegalityIndex(cards: CardInfo[]): CardLegalityIndex {
-  const premierSets = new Set<string>(OFFICIAL_PREMIER_SET_CODES);
+  const premierSets = new Set<string>([
+    ...OFFICIAL_PREMIER_SET_CODES,
+    ...PREMIER_ROTATIONS.flatMap(({ incomingSet }) => [incomingSet])
+  ]);
   const premierSetCodesByCardKey = new Map<string, Set<string>>();
   for (const card of cards) {
     if (!premierSets.has(card.setCode)) continue;
@@ -193,7 +209,11 @@ export function getCardLegality(
 
   if (pool !== "premier") return { legal: true };
   const premierSetCodes = index.premierSetCodesByCardKey.get(cardKey) ?? new Set<string>();
-  if ([...premierSetCodes].some((setCode) => isPremierSetReleased(setCode, now))) {
+  if (
+    [...premierSetCodes].some(
+      (setCode) => isPremierSetReleased(setCode, now) && !isRotatedByRelease(setCode, now)
+    )
+  ) {
     return { legal: true };
   }
 
@@ -219,7 +239,10 @@ export function getCardLegality(
     };
   }
 
-  if ((OFFICIAL_ROTATED_CORE_SET_CODES as readonly string[]).includes(card.setCode)) {
+  if (
+    isRotatedByRelease(card.setCode, now) ||
+    (OFFICIAL_ROTATED_CORE_SET_CODES as readonly string[]).includes(card.setCode)
+  ) {
     return {
       legal: false,
       reason: `${card.setCode} ha rotado de Premier y esta carta no tiene una reimpresión actualmente legal.`

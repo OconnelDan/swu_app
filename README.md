@@ -24,7 +24,7 @@ cualquier navegador; los datos locales de invitado no se mezclan con ellos.
 
 ## Requisitos
 
-- Node.js 20 o superior
+- Node.js 22.18 o superior (GitHub Actions usa Node.js 24)
 - npm 10 o superior
 
 > En Windows, si `npm` falla con un error de política de ejecución de
@@ -393,22 +393,30 @@ diferentes:
   (`src/providers/collectionProvider/SwUnlimitedDbRemoteCollectionProvider.ts`)
   con los pasos a seguir si en el futuro se publica una API oficial.
 - **API oficial de Star Wars: Unlimited**:
-  `https://admin.starwarsunlimited.com/api/card-list` publica el catálogo usado
-  por la propia web del juego. Incluye códigos de expansión, números impresos,
-  tipos de variante, `variantOf`, `validationId`, nombres y textos localizados,
-  coste, aspectos, arena, rasgos, estadísticas y las imágenes del CDN oficial.
-  Para los líderes también conserva la acción épica, el texto de la cara
-  desplegada y la imagen oficial de ese reverso.
-  La API solo permite peticiones del origen de la web oficial mediante CORS, por
-  lo que GitHub Pages no la consulta directamente. El comando
-  `npm run catalog:sync` descarga sus páginas durante el desarrollo y genera
-  `public/data/swu-card-catalog.json`. La PWA sirve ese archivo desde su propio
-  dominio, lo guarda en la caché offline y enlaza las impresiones Hyperspace,
-  Foil, Showcase, Weekly Play y las demás promos con su carta base sin comparar
-  nombres manualmente. Las URL se conservan exactamente como las publica el
-  CDN oficial —incluida una posible doble barra tras el dominio—. Si una imagen
-  concreta falla, la interfaz prueba automáticamente la ruta equivalente de
-  `cdn.swu-db.com` antes de ocultar la miniatura.
+  `https://back.starwarsunlimited.com/api/card-database/cards` es la fuente de
+  la propia web oficial. `npm run catalog:sync` descarga todas las páginas de
+  líderes, bases y demás cartas, incluidas las impresiones alternativas. A
+  partir de la relación oficial entre impresión y carta, conserva los códigos
+  que usan la colección y el escáner, incluidos los de las promos Weekly Play.
+  Si la fuente llega incompleta o reasigna un código ya publicado, la
+  sincronización falla antes de escribir el catálogo. Las reimpresiones
+  normales mantienen su código propio y comparten la identidad de juego.
+  Para los líderes se conservan la acción épica, ambos artes y el texto de
+  la cara desplegada cuando está disponible.
+
+  La legalidad de Premier y las suspensiones se leen de la página oficial de
+  rotación. Si un formato no aparece en la página, no se borran sus
+  suspensiones por ese motivo. Las excepciones de tamaño de mazo y de copias se
+  toman del texto oficial de las cartas. Los adelantos no cambian la rotación
+  antes de su lanzamiento.
+
+  La PWA carga `public/data/swu-card-catalog.json` desde su propio dominio y lo
+  guarda para usarlo sin conexión: no consulta la API en directo desde el
+  navegador. Las imágenes se sirven desde el CDN oficial de Asmodee y, para
+  cartas que solo conservan el arte antiguo, desde el CDN oficial anterior.
+  Si falla una miniatura, la interfaz prueba la ruta equivalente de
+  `cdn.swu-db.com` como respaldo.
+
 - **Cardmarket**: la aplicación no usa la API privada ni guarda credenciales.
   `npm run cardmarket:sync` descarga el catálogo de productos y la guía de
   precios que Cardmarket publica para Star Wars Unlimited, enlaza cada código
