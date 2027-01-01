@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   OFFICIAL_NON_PREMIER_SPECIAL_SET_CODES,
   OFFICIAL_PREMIER_SET_CODES
@@ -23,6 +23,13 @@ function card(cardId: string, overrides: Partial<CardInfo> = {}): CardInfo {
 }
 
 describe("constructor Premier", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2027, 0, 1, 12));
+  });
+
+  afterEach(() => vi.useRealTimers());
+
   it("valida líder, base, 50 cartas y un banquillo de hasta 10", () => {
     const cards = new Map<string, CardInfo>([
       ["JTL_001", card("JTL_001", { type: "Leader", aspects: ["Vigilance", "Villainy"] })],
@@ -335,6 +342,42 @@ describe("constructor Premier", () => {
         "Icons 2027 Edition (IC27) será legal en Premier desde el 20/11/2026"
       )
     });
+  });
+
+  it("aplica el anuncio de SKY y la rotación el día de lanzamiento", () => {
+    const sky = card("SKY_003");
+    const rotating = card("JTL_050");
+    const reprinted = card("SEC_100", { cardKey: "reimpresa" });
+    const reprint = card("IC27_100", { cardKey: "reimpresa" });
+    const index = buildCardLegalityIndex([sky, rotating, reprinted, reprint]);
+    const before = new Date(2027, 1, 11, 23, 59);
+    const launch = new Date(2027, 1, 12);
+
+    expect(getCardLegality(sky, "premier", index, "premier", before)).toMatchObject({
+      legal: true,
+      releaseDate: "2027-02-12",
+      warning: expect.stringContaining("12/2/2027")
+    });
+    expect(getCardLegality(rotating, "premier", index, "premier", before)).toEqual({ legal: true });
+    expect(getCardLegality(sky, "premier", index, "premier", launch)).toEqual({ legal: true });
+    expect(getCardLegality(rotating, "premier", index, "premier", launch)).toMatchObject({
+      legal: false,
+      reason: expect.stringContaining("JTL ha rotado")
+    });
+    expect(getCardLegality(reprinted, "premier", index, "premier", launch)).toEqual({
+      legal: true
+    });
+    expect(getCardLegality(rotating, "eternal", index, "premier", launch)).toEqual({ legal: true });
+  });
+
+  it("mantiene la suspensión de Data Vault en Eternal después del PR #33", () => {
+    const dataVault = card("JTL_024", { type: "Base", cardKey: "4028826022" });
+    const index = buildCardLegalityIndex([dataVault]);
+    expect(getCardLegality(dataVault, "eternal", index)).toMatchObject({
+      legal: false,
+      reason: "Data Vault está inhabilitada en Eternal."
+    });
+    expect(getCardLegality(dataVault, "premier", index)).toEqual({ legal: true });
   });
 
   it("mantiene toda la colección IBH disponible en Premier después de sincronizar", () => {

@@ -19,6 +19,10 @@ const catalog = JSON.parse(catalogJson) as {
   leaderUnitImages: Record<string, string>;
 };
 
+const officialImage = expect.stringMatching(
+  /^https:\/\/(?:cdn\.starwarsunlimited\.com\/|cdn\.svc\.asmodee\.net\/production-payload-swu\/card_medias\/)/
+);
+
 describe("catálogo de cartas incluido", () => {
   const fetchMock = vi.fn();
 
@@ -40,7 +44,7 @@ describe("catálogo de cartas incluido", () => {
   it("se genera desde la API oficial e incluye todas sus nomenclaturas publicadas", () => {
     expect(catalog).toMatchObject({
       version: 4,
-      source: "https://admin.starwarsunlimited.com/api/card-list?locale=en"
+      source: "https://back.starwarsunlimited.com/api/card-database/cards?locale=en"
     });
     expect(catalog.sets).toEqual(
       expect.arrayContaining(["C24", "C25", "C26", "G25", "GG", "J24", "J25", "MV26", "P25", "P26"])
@@ -60,14 +64,14 @@ describe("catálogo de cartas incluido", () => {
       ...Object.keys(catalog.aliases)
     ]);
     const missingImageIds = [...expectedImageIds].filter((cardId) => !catalog.images[cardId]);
-    const validOfficialUrls = Object.values(catalog.images).every((imageUrl) => {
-      const parsedUrl = new URL(imageUrl);
-      return parsedUrl.protocol === "https:" && parsedUrl.hostname === "cdn.starwarsunlimited.com";
-    });
-
     expect(missingImageIds).toEqual([]);
     expect(Object.keys(catalog.images)).toHaveLength(expectedImageIds.size);
-    expect(validOfficialUrls).toBe(true);
+    for (const imageUrl of [
+      ...Object.values(catalog.images),
+      ...Object.values(catalog.leaderUnitImages)
+    ]) {
+      expect(imageUrl).toEqual(officialImage);
+    }
   });
 
   beforeAll(() => {
@@ -109,6 +113,9 @@ describe("catálogo de cartas incluido", () => {
     expect(fetchMock).not.toHaveBeenCalledWith(
       expect.stringContaining("admin.starwarsunlimited.com")
     );
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      expect.stringContaining("back.starwarsunlimited.com")
+    );
   });
 
   it("incluye los datos necesarios para buscar y construir mazos sin otra API", async () => {
@@ -135,18 +142,16 @@ describe("catálogo de cartas incluido", () => {
 
     await expect(provider.getCard("ASH_001")).resolves.toMatchObject({
       type: "Leader",
-      leaderUnitImageUrl: expect.stringMatching(/^https:\/\/cdn\.starwarsunlimited\.com\//),
+      leaderUnitImageUrl: officialImage,
       localizedLeaderEpicAction: expect.stringContaining("despliega este líder"),
       localizedLeaderUnitText: expect.stringContaining("Cuando termine un ataque")
     });
     await expect(provider.getCard("TWI_017")).resolves.toMatchObject({
       type: "Leader",
       leaderBackHorizontal: true,
-      leaderUnitImageUrl: expect.stringMatching(/^https:\/\/cdn\.starwarsunlimited\.com\//)
+      leaderUnitImageUrl: officialImage
     });
-    expect(catalog.leaderUnitImages.ASH_001).toMatch(
-      /^https:\/\/cdn\.starwarsunlimited\.com\/\/card_/
-    );
+    expect(catalog.leaderUnitImages.ASH_001).toEqual(officialImage);
   });
 
   it("convierte una impresión variante en el ID base que utiliza la colección", async () => {
@@ -155,17 +160,17 @@ describe("catálogo de cartas incluido", () => {
     await expect(provider.getCard("SEC_526")).resolves.toMatchObject({
       cardId: "SEC_262",
       name: "Ando Commission",
-      imageUrl: expect.stringMatching(/^https:\/\/cdn\.starwarsunlimited\.com\//)
+      imageUrl: officialImage
     });
   });
 
   it.each(["IBH_015", "IBH_021", "IBH_022", "IBH_023"])(
-    "conserva la doble barra publicada por el CDN oficial para %s",
+    "conserva el arte y la referencia de la impresión oficial para %s",
     async (cardId) => {
       const provider = new SwUnlimitedDbCardProvider();
       const info = await provider.getCard(cardId);
 
-      expect(catalog.images[cardId]).toMatch(/^https:\/\/cdn\.starwarsunlimited\.com\/\/card_/);
+      expect(catalog.images[cardId]).toEqual(officialImage);
       expect(info?.imageUrl).toBe(catalog.images[cardId]);
     }
   );
@@ -205,9 +210,45 @@ describe("catálogo de cartas incluido", () => {
       await expect(provider.getCard(requestedCardId)).resolves.toMatchObject({
         cardId: canonicalCardId,
         name,
-        imageUrl: expect.stringMatching(/^https:\/\/cdn\.starwarsunlimited\.com\//)
+        imageUrl: officialImage
       });
-      expect(catalog.images[requestedCardId]).toMatch(/^https:\/\/cdn\.starwarsunlimited\.com\//);
+      expect(catalog.images[requestedCardId]).toEqual(officialImage);
     }
   );
+
+  it("carga los dos líderes publicados de SKY con arte delantero y trasero", async () => {
+    const provider = new SwUnlimitedDbCardProvider();
+    await expect(provider.getCard("SKY_003")).resolves.toMatchObject({
+      cardId: "SKY_003",
+      localizedName: "Kylo Ren, Fuerza mayor",
+      type: "Leader",
+      cost: 6,
+      imageUrl: officialImage,
+      leaderUnitImageUrl: officialImage
+    });
+    await expect(provider.getCard("SKY_014")).resolves.toMatchObject({
+      cardId: "SKY_014",
+      name: "Rey, All the Jedi",
+      type: "Leader",
+      cost: 7,
+      imageUrl: officialImage,
+      leaderUnitImageUrl: officialImage
+    });
+  });
+
+  it("conserva las cartas de IBH que tienen el mismo nombre pero numeración distinta", async () => {
+    const provider = new SwUnlimitedDbCardProvider();
+    const cards = await Promise.all(
+      ["IBH_043", "IBH_047", "IBH_059", "IBH_071"].map((id) => provider.getCard(id))
+    );
+    expect(cards.map((card) => card?.cardId)).toEqual(["IBH_043", "IBH_047", "IBH_059", "IBH_071"]);
+    expect(cards.map((card) => card?.name)).toEqual([
+      "Echo Coordinator",
+      "Echo Coordinator",
+      "Target the Main Generator",
+      "Target the Main Generator"
+    ]);
+    expect(new Set(cards.map((card) => card?.cardKey)).size).toBe(4);
+    expect(cards[0]?.imageUrl).not.toEqual(cards[1]?.imageUrl);
+  });
 });
